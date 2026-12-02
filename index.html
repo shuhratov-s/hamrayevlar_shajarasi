@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bizning oila</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=PT+Serif:wght@400;700&family=PT+Sans:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#e8ede6; --surface:#f6f8f4; --ink:#1d2a23; --muted:#58675e;
+  --line:#6f8f7f; --accent:#a8782a; --accent-ink:#ffffff; --border:#c4cfc4;
+  box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#141b17; --surface:#1d2822; --ink:#e6ede8; --muted:#9db0a4;
+    --line:#4f7262; --accent:#d9a950; --accent-ink:#1a1408; --border:#33443b; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#141b17; --surface:#1d2822; --ink:#e6ede8; --muted:#9db0a4;
+  --line:#4f7262; --accent:#d9a950; --accent-ink:#1a1408; --border:#33443b; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "PT Sans",system-ui,sans-serif}
+header{padding:32px 24px 8px;max-width:1200px;margin:0 auto}
+h1{font:700 clamp(30px,5vw,48px)/1.1 "PT Serif",Georgia,serif;margin:0 0 8px}
+header p{margin:0;color:var(--muted);max-width:60ch}
+main{max-width:1200px;margin:0 auto;padding:16px 24px 48px;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px;align-items:start}
+.scroller{overflow-x:auto;padding:8px 0 24px}
+.tree{width:max-content;min-width:100%}
+.tree ul{display:flex;justify-content:center;margin:0;padding:26px 0 0;position:relative}
+.tree>ul{padding-top:0}
+.tree li{list-style:none;text-align:center;position:relative;padding:26px 10px 0}
+.tree>ul>li{padding-top:0}
+.tree li::before,.tree li::after{content:"";position:absolute;top:0;right:50%;width:50%;height:26px;border-top:2px solid var(--line)}
+.tree li::after{right:auto;left:50%;border-left:2px solid var(--line)}
+.tree li:only-child::before,.tree li:only-child::after{display:none}
+.tree li:only-child{padding-top:26px}
+.tree li:first-child::before,.tree li:last-child::after{border:0}
+.tree li:last-child::before{border-right:2px solid var(--line);border-radius:0 8px 0 0}
+.tree li:first-child::after{border-radius:8px 0 0 0}
+.tree>ul>li::before,.tree>ul>li::after{display:none}
+.tree ul ul::before{content:"";position:absolute;top:0;left:50%;height:26px;border-left:2px solid var(--line)}
+.couple{display:inline-flex;align-items:center}
+.couple .join{width:18px;height:2px;background:var(--line)}
+.person{font:inherit;color:inherit;background:var(--surface);border:1.5px solid var(--border);border-radius:10px;padding:10px 14px;min-width:132px;max-width:170px;cursor:pointer;text-align:center}
+.person b{display:block;font:700 16px/1.25 "PT Serif",Georgia,serif}
+.person span{display:block;font-size:14px;color:var(--muted);margin-top:2px}
+.person:hover{border-color:var(--line)}
+.person:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.person[aria-pressed="true"]{border-color:var(--accent);background:var(--accent);color:var(--accent-ink)}
+.person[aria-pressed="true"] span{color:inherit;opacity:.85}
+aside{position:sticky;top:16px;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:24px}
+aside h2{font:700 26px/1.2 "PT Serif",Georgia,serif;margin:0 0 4px}
+.years{color:var(--muted);margin:0}
+.rel{margin:2px 0 16px;color:var(--accent);font-weight:700}
+.bio p{margin:0 0 12px}
+.note{margin-top:20px;font-size:14px;color:var(--muted)}
+@media (max-width:860px){
+  main{grid-template-columns:1fr;padding:8px 16px 40px}
+  header{padding:24px 16px 4px}
+  aside{position:static}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Хамраевлар оиласи шажара дарахти</h1>
+  <p>Беографияни ўқиш учун одам устига босинг. Дарахтни ён томонларга силжитиш мумкин.</p>
+</header>
+<main>
+  <div class="scroller"><div class="tree" id="tree" role="tree" aria-label="Родословное древо"></div></div>
+  <aside id="panel" aria-live="polite"></aside>
+</main>
+<script>
+/* ПРИМЕР ДАННЫХ — замените на реальных людей.
+   Поля: name, years, rel, bio (абзацы через пустую строку),
+   spouse (супруг или супруга, те же поля), children (список детей). */
+
+var FAMILY = {
+  name:"Султон Ясовул", years:"1784 – 1849", rel:"", bio:"",
+  children:[
+    {name:"Эшбобо Султон уғли", years:"1817 – 1878", rel:"", bio:"",
+     children:[
+       {name:"Ражаб Эшбобо уғли", years:"1850 – 1911", rel:"", bio:"",
+        children:[
+          {name:"Хамро Ражаб уғли", years:"1883 – 1946", rel:"", bio:"",
+           children:[
+              {name:"Эргаш Хамро уғли", years:"1919 – 1982", rel:"", bio:"",
+                children:[
+                        {name:"Хамраев Шухрат Эргаш уғли", years:"1951 – х.в.", rel:"", bio:"",
+                          spouse:{name:"Сафарова Фароғат", years:"1955 – х.в.", rel:"", bio:""},
+                          children:[
+                            {name:"Эргашев Баходир Шухрат уғли", years:"1975 – х.в.", rel:"", bio:"",
+                              spouse:{name:"Ғаниева Назира", years:"1981 – х.в.", rel:"", bio:""},
+                            children:[
+                                {name:"Шухратова Захро Баходировна", years:"2000 – х.в.", rel:"", bio:""},
+                                {name:"Шухратова Шахло Баходировна", years:"2002 – х.в.", rel:"", bio:""},
+                                {name:"Шухратов Азизбек Баходирович", years:"2006 – х.в.", rel:"", bio:""},
+                                {name:"Шухратов Мустафо Баходирович", years:"2019 – х.в.", rel:"", bio:""}
+                              ]},
+
+                            {name:"Хамраев Жахонгир Шухрат уғли", years:"1977 – х.в.", rel:"", bio:"",
+                              spouse:{name:"Қаландарова Нафиса", years:"1985 – х.в.", rel:"", bio:""},
+                              children:[
+                                {name:"Шухратов Сардорбек Жахонгирович", years:"2005 – х.в.", rel:"",
+                                  bio:"Қашқадарьё вилояти Китоб туманида туғилган. Китоб туманидаги 2-умумий ўрта талим мактабини ва Тошкент шахридаги 'Islom karimov nomidagi toshkent davlat texnika unversitetini' тугатган. Хозирда 'Leading Business Software'да 1c-дастурчиси булиб ишлайди."},
+                                {name:"Шухратова Мунисабону Жахонгировна", years:"2007 – х.в.", rel:"", bio:""},
+                                {name:"Хамраев Афрузбек Жахонгирович", years:"2017 – х.в.", rel:"", bio:""}
+                              ]
+                            },
+
+                            {name:"Хамраев Сухроб Шухрат уғли", years:"1980 – х.в.", rel:"", bio:"",
+                              spouse:{name:"Ғаниева Лобар", years:"1987 – х.в.", rel:"", bio:""},
+                              children:[
+                                {name:"Шухратов Исломбек Сухробович", years:"2008 – х.в.", rel:"", bio:""},
+                                {name:"Хамраев Бехруз Сухробович", years:"2011 – х.в.", rel:"", bio:""},
+                                {name:"Шухратова Самия Сухробовна", years:"2018 – х.в.", rel:"", bio:""},
+                                {name:"Шухратова Робия Сухробовна", years:"2023 – х.в.", rel:"", bio:""}
+                              ]},
+
+                            {name:"Хафизов Шухрат Солихович", years:"1982 – х.в.", rel:"", bio:"",
+                              spouse:{name:"Хамраева Сарвиноз Шухрат қизи", years:"1974 – х.в.", rel:"", bio:""},
+                            children:[
+                                {name:"Солихова Камола Шухратовна", years:"2002 – х.в.", rel:"", bio:""},
+                                {name:"Солихов Самандар Шухратович", years:"2004 – х.в.", rel:"", bio:""},
+                                {name:"Солихова Солиха Шухратовна", years:"2019 – х.в.", rel:"", bio:""}
+                              ]},
+                          ]
+                  }]
+              }]
+          }
+        ]}
+     ]}
+  ]
+};
+
+var tree=document.getElementById("tree"), panel=document.getElementById("panel"), current=null;
+
+function card(p){
+  var b=document.createElement("button");
+  b.type="button"; b.className="person"; b.setAttribute("aria-pressed","false"); b.setAttribute("role","treeitem");
+  var n=document.createElement("b"); n.textContent=p.name;
+  var y=document.createElement("span"); y.textContent=p.years||"";
+  b.append(n,y);
+  b.addEventListener("click",function(){select(p,b,true)});
+  p._el=b;
+  return b;
+}
+function node(p){
+  var li=document.createElement("li"), c=document.createElement("div");
+  c.className="couple"; c.append(card(p));
+  if(p.spouse){var j=document.createElement("i"); j.className="join"; c.append(j,card(p.spouse));}
+  li.append(c);
+  if(p.children&&p.children.length){
+    var ul=document.createElement("ul");
+    p.children.forEach(function(ch){ul.append(node(ch))});
+    li.append(ul);
+  }
+  return li;
+}
+function select(p,el,scroll){
+  if(current) current.setAttribute("aria-pressed","false");
+  el.setAttribute("aria-pressed","true"); current=el;
+  panel.textContent="";
+  var h=document.createElement("h2"); h.textContent=p.name;
+  var y=document.createElement("p"); y.className="years"; y.textContent=p.years||"";
+  var r=document.createElement("p"); r.className="rel"; r.textContent=p.rel||"";
+  var bio=document.createElement("div"); bio.className="bio";
+  (p.bio||"Беографияси хали қўшилмаган.").split("\n\n").forEach(function(t){
+    var q=document.createElement("p"); q.textContent=t; bio.append(q);
+  });
+  panel.append(h,y,r,bio);
+  if(scroll && window.innerWidth<=860){panel.scrollIntoView({block:"nearest"});}
+}
+var rootUl=document.createElement("ul"); rootUl.append(node(FAMILY)); tree.append(rootUl);
+select(FAMILY,FAMILY._el,false);
+function centerTree(){
+  var s=document.querySelector(".scroller");
+  var c=FAMILY._el.parentElement; /* корневая пара */
+  var a=c.getBoundingClientRect(), b=s.getBoundingClientRect();
+  s.scrollLeft += (a.left-b.left) + a.width/2 - s.clientWidth/2;
+}
+centerTree();
+window.addEventListener("load",centerTree);
+if(document.fonts&&document.fonts.ready){document.fonts.ready.then(centerTree);}
+</script>
+</body>
+</html>
